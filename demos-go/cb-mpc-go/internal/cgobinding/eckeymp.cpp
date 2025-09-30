@@ -146,6 +146,32 @@ int eckey_dkg_mp_threshold_dkg(job_mp_ref* job_ptr, ecurve_ref* curve_ref, cmem_
   return 0;
 }
 
+int eckey_dkg_mp_threshold_dkg_refresh(job_mp_ref* job_ptr, ecurve_ref* curve_ref, cmem_t sid, crypto_ss_ac_ref* ac,
+                               mpc_party_set_ref* quorum, mpc_eckey_mp_ref* k, mpc_eckey_mp_ref* nk) {
+  job_mp_t* job = static_cast<job_mp_t*>(job_ptr->opaque);
+  ecurve_t* curve_ptr = static_cast<ecurve_t*>(curve_ref->opaque);
+  eckey::key_share_mp_t* key = static_cast<eckey::key_share_mp_t*>(k->opaque);
+
+  if (curve_ptr == nullptr) {
+    return 1;  // Invalid curve reference
+  }
+
+  buf_t sid_buf = mem_t(sid);
+  crypto::ss::ac_t* ac_obj = static_cast<crypto::ss::ac_t*>(ac->opaque);
+  party_set_t* quorum_set = static_cast<party_set_t*>(quorum->opaque);
+
+  // Allocate key share with RAII – will auto free on early return.
+  std::unique_ptr<eckey::key_share_mp_t> new_key_share(new eckey::key_share_mp_t());
+  eckey::dkg_mp_threshold_t dkg_threshold;
+  error_t err = dkg_threshold.refresh(*job, *curve_ptr, sid_buf, *ac_obj, *quorum_set, *key, *new_key_share);
+  if (err) {
+    return err;  // unique_ptr cleans up
+  }
+
+  *nk = mpc_eckey_mp_ref{new_key_share.release()};
+  return 0;
+}
+
 int eckey_key_share_mp_to_additive_share(mpc_eckey_mp_ref* key, crypto_ss_ac_ref* ac, cmems_t quorum_party_names,
                                          mpc_eckey_mp_ref* additive_key) {
   eckey::key_share_mp_t* key_share = static_cast<eckey::key_share_mp_t*>(key->opaque);

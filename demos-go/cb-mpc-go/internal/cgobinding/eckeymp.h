@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #include <cbmpc/core/cmem.h>
 
@@ -38,6 +39,9 @@ int mpc_eckey_mp_refresh(job_mp_ref* j, cmem_t sid_mem, mpc_eckey_mp_ref* k, mpc
 // --------------------- Threshold / Quorum helpers ---------------------------
 int eckey_dkg_mp_threshold_dkg(job_mp_ref* job, ecurve_ref* curve, cmem_t sid, crypto_ss_ac_ref* ac,
                                mpc_party_set_ref* quorum, mpc_eckey_mp_ref* key);
+
+int eckey_dkg_mp_threshold_dkg_refresh(job_mp_ref* job, ecurve_ref* curve, cmem_t sid, crypto_ss_ac_ref* ac,
+                                       mpc_party_set_ref* quorum, mpc_eckey_mp_ref* key, mpc_eckey_mp_ref* new_key);
 
 int eckey_key_share_mp_to_additive_share(mpc_eckey_mp_ref* key, crypto_ss_ac_ref* ac, cmems_t quorum_party_names,
                                          mpc_eckey_mp_ref* additive_key);

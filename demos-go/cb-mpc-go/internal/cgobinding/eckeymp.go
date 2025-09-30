@@ -125,6 +125,39 @@ func KeyShareThresholdDKG(job JobMP, curveRef ECurveRef, sid []byte, ac C_AcPtr,
 	return ThresholdDKG(job, curveRef, sid, ac, roleIndices)
 }
 
+// ThresholdDKGRefresh rerandomises the secret shares while keeping the aggregated public key unchanged for threshold DKG
+func ThresholdDKGRefresh(job JobMP, curveCode int, sid []byte, ac C_AcPtr, roleIndices []int, key Mpc_eckey_mp_ref) (Mpc_eckey_mp_ref, error) {
+
+	ref, err := ECurveFind(curveCode)
+	if err != nil {
+		return Mpc_eckey_mp_ref{}, err
+	}
+
+	if sid == nil {
+		sid = make([]byte, 0)
+	}
+
+	quorum := NewPartySet()
+	defer quorum.Free()
+	for _, idx := range roleIndices {
+		quorum.Add(idx)
+	}
+
+	var newKey Mpc_eckey_mp_ref
+	cErr := C.eckey_dkg_mp_threshold_dkg_refresh(
+		job.GetCJob(),
+		(*C.ecurve_ref)(&ref),
+		cmem(sid),
+		(*C.crypto_ss_ac_ref)(&ac),
+		(*C.mpc_party_set_ref)(&quorum),
+		(*C.mpc_eckey_mp_ref)(&key),
+		(*C.mpc_eckey_mp_ref)(&newKey))
+	if cErr != 0 {
+		return newKey, fmt.Errorf("threshold DKG refresh failed, %v", cErr)
+	}
+	return newKey, nil
+}
+
 // ToAdditiveShare converts a multiplicative share into an additive one under the given access structure and quorum names.
 func (key *Mpc_eckey_mp_ref) ToAdditiveShare(ac C_AcPtr, quorumPartyNames []string) (Mpc_eckey_mp_ref, error) {
 	var additiveKey Mpc_eckey_mp_ref

@@ -22,3 +22,11 @@ a.out
 # gh-pages files
 docsgen/
 node_modules/
+
+
+# Exclude Binary Files and Certs
+solana-mpc-api
+!solana-mpc-api/
+**/solana-mpc-api/data
+**/solana-mpc-api/certs
+**/solana-mpc-api/logs
