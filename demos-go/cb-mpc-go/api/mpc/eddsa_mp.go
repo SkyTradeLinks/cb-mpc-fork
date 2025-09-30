@@ -244,6 +244,14 @@ type EDDSAMPCThresholdDKGRequest struct {
 	QuorumRIDs      []int            // (Optional) indices of parties that will form the quorum; defaults to all parties if nil/empty
 }
 
+type EDDSAMPCThresholdDKGRefreshRequest struct {
+	Curve           curve.Curve      // Elliptic curve to use
+	SessionID       []byte           // Optional caller-supplied session identifier
+	AccessStructure *AccessStructure // Quorum access-structure description
+	QuorumRIDs      []int            // (Optional) indices of parties that will form the quorum; defaults to all parties if nil/empty
+	KeyShare        EDDSAMPCKey      // Key share to refresh
+}
+
 // EDDSAMPCThresholdDKGResponse contains the key share produced for the calling
 // party by the threshold-DKG protocol.
 type EDDSAMPCThresholdDKGResponse struct {
@@ -285,6 +293,41 @@ func EDDSAMPCThresholdDKG(jobmp *JobMP, req *EDDSAMPCThresholdDKGRequest) (*EDDS
 	}
 
 	return &EDDSAMPCThresholdDKGResponse{KeyShare: newEDDSAMPCKey(keyShareRef)}, nil
+}
+
+func EDDSAMPCThresholdDKGRefresh(jobmp *JobMP, req *EDDSAMPCThresholdDKGRefreshRequest) (*EDDSAMPCRefreshResponse, error) {
+	if jobmp == nil {
+		return nil, fmt.Errorf("job must be provided")
+	}
+	if req == nil {
+		return nil, fmt.Errorf("request cannot be nil")
+	}
+	if req.Curve == nil {
+		return nil, fmt.Errorf("curve must be provided")
+	}
+
+	sid := req.SessionID
+
+	if req.AccessStructure == nil {
+		return nil, fmt.Errorf("access structure must be provided")
+	}
+
+	acPtr := req.AccessStructure.toCryptoAC()
+
+	roleIndices := req.QuorumRIDs
+	if len(roleIndices) == 0 {
+		roleIndices = make([]int, jobmp.NParties())
+		for i := 0; i < jobmp.NParties(); i++ {
+			roleIndices[i] = i
+		}
+	}
+
+	newKeyShareRef, err := cgobinding.ThresholdDKGRefresh(jobmp.cgo(), curve.Code(req.Curve), sid, acPtr, roleIndices, req.KeyShare.cgobindingRef())
+	if err != nil {
+		return nil, fmt.Errorf("EdDSA threshold DKG failed: %v", err)
+	}
+
+	return &EDDSAMPCRefreshResponse{NewKeyShare: newEDDSAMPCKey(newKeyShareRef)}, nil
 }
 
 func (k EDDSAMPCKey) ToAdditiveShare(ac *AccessStructure, quorumPartyNames []string) (EDDSAMPCKey, error) {

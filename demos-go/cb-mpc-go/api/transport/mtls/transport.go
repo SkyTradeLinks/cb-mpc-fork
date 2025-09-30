@@ -319,3 +319,49 @@ func (dt *MTLSMessenger) Close() error {
 	fmt.Printf("MTLSMessenger closed successfully for party %d\n", dt.selfIndex)
 	return nil
 }
+
+// CreateSubsetMessenger creates a new messenger instance that only has access to selected parties
+// and remaps their indices to be contiguous (0, 1, 2, ...)
+func (dt *MTLSMessenger) CreateSubsetMessenger(selectedParties []int) (*MTLSMessenger, map[int]int, error) {
+    dt.mu.RLock()
+    defer dt.mu.RUnlock()
+    
+    // Create mapping from old index to new index
+    oldToNew := make(map[int]int)
+    newToOld := make(map[int]int)
+    for newIdx, oldIdx := range selectedParties {
+        oldToNew[oldIdx] = newIdx
+        newToOld[newIdx] = oldIdx
+    }
+    
+    // Create subset connections map with REMAPPED indices
+    subsetConnections := make(map[int]*tls.Conn)
+    for newIdx, oldIdx := range selectedParties {
+        if oldIdx == dt.selfIndex {
+            continue // Skip self
+        }
+        if conn, ok := dt.connections[oldIdx]; ok {
+            subsetConnections[newIdx] = conn
+        } else {
+            return nil, nil, fmt.Errorf("no connection found for selected party %d", oldIdx)
+        }
+    }
+    
+    // Create a new nameToIndex map with remapped indices
+    subsetNameToIndex := make(map[string]int)
+    for name, oldIdx := range dt.nameToIndex {
+        if newIdx, ok := oldToNew[oldIdx]; ok {
+            subsetNameToIndex[name] = newIdx
+        }
+    }
+    
+    newSelfIndex := oldToNew[dt.selfIndex]
+    
+    return &MTLSMessenger{
+        connections: subsetConnections,
+        nameToIndex: subsetNameToIndex,
+        listener:    nil,
+        timeout:     dt.timeout,
+        selfIndex:   newSelfIndex,
+    }, oldToNew, nil
+}

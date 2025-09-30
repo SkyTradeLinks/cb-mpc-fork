@@ -1,0 +1,12 @@
+# The CA certificate
+caFile: ""
+
+# The certificate key and index of the current party
+certFile: ""
+keyFile: ""
+
+port: ""
+threshold: 3
+nParties: 5
+
+parties:

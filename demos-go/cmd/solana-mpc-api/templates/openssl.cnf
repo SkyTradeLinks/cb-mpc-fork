@@ -1,0 +1,23 @@
+   [ req ]
+   default_bits       = ${KEY_SIZE}
+   distinguished_name = req_distinguished_name
+   req_extensions     = req_ext
+   x509_extensions    = v3_req
+   prompt             = no
+
+   [ req_distinguished_name ]
+   countryName                = ${COUNTRY}
+   stateOrProvinceName        = ${STATE}
+   localityName               = ${CITY}
+   organizationName           = ${ORGANIZATION}
+   commonName                 = ${COMMON_NAME}
+
+   [ req_ext ]
+   subjectAltName = @alt_names
+
+   [ v3_req ]
+   subjectAltName = @alt_names
+
+   [ alt_names ]
+   DNS.1 = ${DNS_1}
+   IP.1  = ${IP_1}
